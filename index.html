@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Militars: K-pop military service tracker</title>
+<meta name="description" content="Find a K-pop group and see who has served, who is serving now and when they come back.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+
+<script>
+/* ============================================================
+   PEGA AQUI EL LINK DE TU GOOGLE FORM, entre las comillas:
+   ============================================================ */
+const FORM_URL = "https://forms.gle/DYTLtVJBgsc8xJjA6";
+</script>
+
+<style>
+:root{
+  --ink:#1f1b2e; --soft:#625d73; --line:#dedbe6; --paper:#fff; --ground:#f6f5f9;
+  --finished:#00cc99; --inprocess:#99cc00; --noyet:#99ffcc; --wehavedate:#9966ff; --dontgo:#ff99cc;
+  --nav:56px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--wehavedate);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+[hidden]{display:none!important}
+
+nav{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff}
+nav .wrap{display:flex;height:var(--nav);gap:4px;align-items:stretch}
+nav a{display:flex;align-items:center;padding:0 14px;text-decoration:none;color:#d5d1e2;white-space:nowrap}
+nav a:first-child{margin-left:-14px}
+nav a:hover{color:#fff}
+nav a[aria-current]{color:#fff;font-weight:600;box-shadow:inset 0 -4px var(--inprocess)}
+
+h1{font-size:clamp(2.1rem,6vw,3.6rem);line-height:1.05;font-weight:800;letter-spacing:-.025em;margin:0;text-wrap:balance}
+main.wrap{padding-top:44px;padding-bottom:72px}
+.lead{color:var(--soft);font-size:1.1rem;max-width:56ch;margin:14px 0 0}
+
+/* 1. Inicio */
+.tools{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 24px}
+.tools input{flex:1 1 260px;min-width:0;font:inherit;color:inherit;padding:12px 16px;border:2px solid var(--ink);border-radius:8px;background:var(--paper)}
+.tools input::placeholder{color:var(--soft)}
+.form{display:inline-flex;align-items:center;padding:12px 20px;border-radius:8px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none}
+a.form:hover{background:#3b3456}
+.form.off{background:#e4e1ec;color:var(--soft)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.tiles a{display:flex;flex-direction:column;justify-content:space-between;min-height:104px;height:100%;padding:12px 14px;border-radius:8px;background:var(--c);color:var(--t);text-decoration:none;transition:transform .15s}
+.tiles a:hover{transform:translateY(-3px)}
+.tiles b{font-size:1.2rem;line-height:1.15;font-weight:800;overflow-wrap:anywhere}
+.tiles span{font-size:.875rem}
+
+/* 2 y 3. Secciones por grupo */
+.group{margin-top:32px;background:var(--paper);border-radius:10px;overflow:hidden;border:1px solid var(--line);scroll-margin-top:calc(var(--nav) + 16px)}
+.group header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 20px;padding:14px 18px;background:var(--c);color:var(--t)}
+.group h2{margin:0;font-size:1.5rem;line-height:1.2;font-weight:800}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 18px;border-top:1px solid var(--line)}
+thead th{font-size:.875rem;font-weight:400;color:var(--soft);border-top:0}
+tbody th{font-weight:600}
+tr.no .est{color:var(--soft)}
+tr.link{cursor:pointer}
+tr.link:hover{background:var(--ground)}
+tr[id]{scroll-margin-top:calc(var(--nav) + 90px)}
+tr.hit{background:#fff6c9}
+.state{display:inline-block;padding:2px 10px;border-radius:5px;font-size:.875rem;font-weight:600;white-space:nowrap;color:var(--ink);background:var(--line)}
+.Finished{background:var(--finished)}.InProcess{background:var(--inprocess)}.NoYet{background:var(--noyet)}
+.WeHaveDate{background:var(--wehavedate);color:#fff}.DontGo{background:var(--dontgo)}.Always{background:#dddae8}
+.days b{font-size:1.25rem;font-weight:800}
+.bar{display:block;height:6px;width:100%;min-width:110px;margin-top:4px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--inprocess)}
+footer{border-top:1px solid var(--line);padding:20px 0 36px;color:var(--soft);font-size:.9rem}
+
+@media(max-width:700px){
+  main.wrap{padding-top:30px}
+  nav a{padding:0 10px}nav a:first-child{margin-left:-10px}
+  .tiles{grid-template-columns:repeat(2,1fr)}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  table,tbody{display:block}
+  tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;padding:14px 18px;border-top:1px solid var(--line)}
+  tbody tr:first-child{border-top:0}
+  tbody th,tbody td{display:block;padding:0;border:0}
+  tbody th{grid-column:1/-1;font-size:1.1rem}
+  tbody td::before{content:attr(data-l);display:block;font-size:.8rem;color:var(--soft)}
+  .days{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav aria-label="Main"><div class="wrap">
+  <a href="#home">Home</a><a href="#groups">Groups</a><a href="#dates">Service dates</a>
+</div></nav>
+
+<main class="wrap">
+  <section id="v-home">
+    <h1>Who's serving, and when are they back?</h1>
+    <p class="lead">Pick a group to see each member's military service status.</p>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search a group or member" aria-label="Search a group or member" autocomplete="off">
+      <span id="form"></span>
+    </div>
+    <ul class="tiles" id="tiles"></ul>
+    <p id="none" role="status" hidden>No group or member matches that search.</p>
+  </section>
+
+  <section id="v-groups" hidden>
+    <h1>Groups</h1>
+    <p class="lead">Select a member with “See dates” to open their enlistment and discharge dates.</p>
+    <div id="groups"></div>
+  </section>
+
+  <section id="v-dates" hidden>
+    <h1>Service dates</h1>
+    <p class="lead">The days left update every day.</p>
+    <div id="dates"></div>
+  </section>
+</main>
+
+<footer><div class="wrap">Estimated years are approximations based on birth year.</div></footer>
+
+<script>
+/*DATA-START*/
+const DATA = [
+{"name":"\u0026Team","color":"#E4A39E","members":[{"name":"EJ","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"Fuma","born":"1998","est":"2027","fin":"2028 - 2029","go":"No","state":"DontGo"},{"name":"K","born":"1997","est":"2026","fin":"2027 - 2028","go":"No","state":"DontGo"},{"name":"Nicholas","born":"2002","est":"2031","fin":"2032 - 2033","go":"No","state":"DontGo"},{"name":"Yuma","born":"2004","est":"2033","fin":"2034 - 2035","go":"No","state":"DontGo"},{"name":"JO","born":"2004","est":"2033","fin":"2034 - 2035","go":"No","state":"DontGo"},{"name":"Harua","born":"2005","est":"2034","fin":"2035 - 2036","go":"No","state":"DontGo"},{"name":"Taki","born":"2005","est":"2034","fin":"2035 - 2036","go":"No","state":"DontGo"},{"name":"Maki","born":"2006","est":"2035","fin":"2036 - 2037","go":"No","state":"DontGo"}],"service":[]},
+{"name":"Amper\u0026One","color":"#D9AAD4","members":[{"name":"Kamden","born":"2001","est":"2030","fin":"2031 - 2032","go":"No","state":"DontGo"},{"name":"Brian","born":"2002","est":"2031","fin":"2032 - 2033","go":"No","state":"DontGo"},{"name":"Jiho","born":"2004","est":"2033","fin":"2034 - 2035","go":"Yes","state":"NoYet"},{"name":"Siyun","born":"2005","est":"2034","fin":"2035 - 2036","go":"Yes","state":"NoYet"},{"name":"Kyrell","born":"2005","est":"2034","fin":"2035 - 2036","go":"No","state":"DontGo"},{"name":"Mackiah","born":"2006","est":"2035","fin":"2036 - 2037","go":"No","state":"DontGo"},{"name":"Seungmo","born":"2006","est":"2035","fin":"2036 - 2037","go":"Yes","state":"NoYet"}],"service":[]},
+{"name":"AND2BLE","color":"#73A0B4","members":[{"name":"ZhangHao","born":"2000","est":"2029","fin":"2030 - 2031","go":"No","state":"DontGo"},{"name":"Yoo Seungeon","born":"2004","est":"2033","fin":"2034 - 2035","go":"Yes","state":"NoYet"},{"name":"Ricky","born":"2004","est":"2033","fin":"2034 - 2035","go":"No","state":"DontGo"},{"name":"Gyuvin","born":"2004","est":"2033","fin":"2034 - 2035","go":"Yes","state":"NoYet"},{"name":"Han Yujin","born":"2007","est":"2036","fin":"2037 - 2038","go":"Yes","state":"NoYet"}],"service":[]},
+{"name":"AOEN","color":"#D9AAD4","members":[{"name":"Yuju","born":"2002","est":"2031","fin":"2032 - 2033","go":"No","state":"DontGo"},{"name":"Ruka","born":"2003","est":"2032","fin":"2033 - 2034","go":"No","state":"DontGo"},{"name":"Gaku","born":"2004","est":"2033","fin":"2034 - 2035","go":"No","state":"DontGo"},{"name":"Hikaru","born":"2005","est":"2034","fin":"2035 - 2036","go":"No","state":"DontGo"},{"name":"Sota","born":"2005","est":"2034","fin":"2035 - 2036","go":"No","state":"DontGo"},{"name":"Kyosuke","born":"2005","est":"2034","fin":"2035 - 2036","go":"No","state":"DontGo"},{"name":"Reo","born":"2007","est":"2036","fin":"2037 - 2038","go":"No","state":"DontGo"}],"service":[]},
+{"name":"Astro","color":"#73A0B4","members":[{"name":"JinJin","born":"1996","est":"2025","fin":"2026 - 2027","go":"No","state":"DontGo"},{"name":"MJ","born":"1994","est":"2023","fin":"2024 - 2025","go":"Yes","state":"Finished"},{"name":"Cha Eunwoo","born":"1997","est":"2026","fin":"2027 - 2028","go":"Yes","state":"InProcess"},{"name":"MoonBin","born":"1998","est":null,"fin":null,"go":null,"state":"Always"},{"name":"Rocky","born":"1999","est":"2028","fin":"2029 - 2030","go":"Yes","state":"NoYet"},{"name":"Sanha","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"}],"service":[{"name":"Cha Eunwoo","type":"Militar","d":28,"m":7,"y":2025,"state":"InProcess"}]},
+{"name":"ATEEZ","color":"#E4A39E","members":[{"name":"Hongjoong","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"NoYet"},{"name":"Seonghwa","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"NoYet"},{"name":"Yunho","born":"1999","est":"2028","fin":"2029 - 2030","go":"Yes","state":"NoYet"},{"name":"Yeosang","born":"1999","est":"2028","fin":"2029 - 2030","go":"Yes","state":"NoYet"},{"name":"San","born":"1999","est":"2028","fin":"2029 - 2030","go":"Yes","state":"NoYet"},{"name":"Mingi","born":"1999","est":"2028","fin":"2029 - 2030","go":"Yes","state":"NoYet"},{"name":"Wooyoung","born":"1999","est":"2028","fin":"2029 - 2030","go":"Yes","state":"NoYet"},{"name":"Jongho","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"}],"service":[]},
+{"name":"BigBang","color":"#73A0B4","members":[{"name":"G-Dragon","born":"1988","est":"2017","fin":"2018 - 2019","go":"Yes","state":"Finished"},{"name":"TOP","born":"1987","est":"2016","fin":"2017 - 2018","go":"Yes","state":"Finished"},{"name":"Taeyang","born":"1988","est":"2017","fin":"2018 - 2019","go":"Yes","state":"Finished"},{"name":"Daesung","born":"1989","est":"2018","fin":"2019 - 2020","go":"Yes","state":"Finished"}],"service":[]},
+{"name":"Big Ocean","color":"#73A0B4","members":[{"name":"Chanyeon","born":"1998","est":"2027","fin":"2028 - 2029","go":"NotSure","state":"NoYet"},{"name":"Hyunjin","born":"1999","est":"2028","fin":"2029 - 2030","go":"NotSure","state":"NoYet"},{"name":"Jiseok","born":"2003","est":"2032","fin":"2033 - 2034","go":"NotSure","state":"NoYet"}],"service":[]},
+{"name":"Boynextdoor","color":"#73A0B4","members":[{"name":"Jaehyun","born":"2003","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"},{"name":"Sungho","born":"2003","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"},{"name":"Riwoo","born":"2003","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"},{"name":"Taesan","born":"2004","est":"2033","fin":"2034 - 2035","go":"Yes","state":"NoYet"},{"name":"Leehan","born":"2004","est":"2033","fin":"2034 - 2035","go":"Yes","state":"NoYet"},{"name":"Woonhak","born":"2006","est":"2035","fin":"2036 - 2037","go":"Yes","state":"NoYet"}],"service":[]},
+{"name":"BTOB","color":"#AF5526","members":[{"name":"Eunkwang","born":"1990","est":"2019","fin":"2020 - 2021","go":"Yes","state":"Finished"},{"name":"Minhyuk","born":"1990","est":"2019","fin":"2020 - 2021","go":"Yes","state":"Finished"},{"name":"Changsub","born":"1991","est":"2020","fin":"2021 - 2022","go":"Yes","state":"Finished"},{"name":"Hyunsik","born":"1992","est":"2021","fin":"2022 - 2023","go":"Yes","state":"Finished"},{"name":"Peniel","born":"1993","est":"2022","fin":"2023 - 2024","go":"No","state":"DontGo"},{"name":"Sungjae","born":"1995","est":"2024","fin":"2025 - 2026","go":"Yes","state":"Finished"}],"service":[]},
+{"name":"BTS","color":"#D9AAD4","members":[{"name":"RM","born":"1994","est":"2023","fin":"2024 - 2025","go":"Yes","state":"Finished"},{"name":"JIN","born":"1992","est":"2021","fin":"2022 - 2023","go":"Yes","state":"Finished"},{"name":"SUGA","born":"1993","est":"2022","fin":"2023 - 2024","go":"Yes","state":"Finished"},{"name":"J-HOPE","born":"1994","est":"2023","fin":"2024 - 2025","go":"Yes","state":"Finished"},{"name":"JIMIN","born":"1995","est":"2024","fin":"2025 - 2026","go":"Yes","state":"Finished"},{"name":"V","born":"1995","est":"2024","fin":"2025 - 2026","go":"Yes","state":"Finished"},{"name":"JUNGKOOK","born":"1997","est":"2026","fin":"2027 - 2028","go":"Yes","state":"Finished"}],"service":[]},
+{"name":"Cortis","color":"#73A0B4","members":[{"name":"Martin","born":"2008","est":"2037","fin":"2038 - 2039","go":"NotSure","state":"NoYet"},{"name":"James","born":"2005","est":"2034","fin":"2035 - 2036","go":"No","state":"DontGo"},{"name":"Juhoon","born":"2008","est":"2037","fin":"2038 - 2039","go":"Yes","state":"NoYet"},{"name":"Seonghyeon","born":"2009","est":"2038","fin":"2039 - 2040","go":"Yes","state":"NoYet"},{"name":"Keonho","born":"2009","est":"2038","fin":"2039 - 2040","go":"Yes","state":"NoYet"}],"service":[]},
+{"name":"Cravity","color":"#E4A39E","members":[{"name":"Wonjin","born":"2001","est":"2030","fin":"2031 - 2032","go":"Yes","state":"NoYet"},{"name":"Hyeongjun","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"Serim","born":"1999","est":"2028","fin":"2029 - 2030","go":"Yes","state":"NoYet"},{"name":"Allen","born":"1999","est":"2028","fin":"2029 - 2030","go":"No","state":"DontGo"},{"name":"Jungmo","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"},{"name":"Woobin","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"},{"name":"Minhee","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"Taeyoung","born":"2003","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"},{"name":"Seongmin","born":"2003","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"}],"service":[]},
+{"name":"E´Last","color":"#D9AAD4","members":[{"name":"Rano","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"InProcess"},{"name":"Cho In","born":"1996","est":"2025","fin":"2026 - 2027","go":"Yes","state":"Finished"},{"name":"Baekgyeul","born":"1999","est":"2028","fin":"2029 - 2030","go":"Yes","state":"NoYet"},{"name":"Romin","born":"2001","est":"2030","fin":"2031 - 2032","go":"Yes","state":"NoYet"},{"name":"Wonhyuk","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"Wonjun","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"Yejun","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"}],"service":[{"name":"Rano","type":"Militar","d":2,"m":2,"y":2026,"state":"InProcess"}]},
+{"name":"ENHYPEN","color":"#E97132","members":[{"name":"Jungwoon","born":"2004","est":"2033","fin":"2034 - 2035","go":"Yes","state":"NoYet"},{"name":"Heeseung","born":"2001","est":"2030","fin":"2031 - 2032","go":"Yes","state":"NoYet"},{"name":"Jay","born":"2002","est":"2031","fin":"2032 - 2033","go":"NotSure","state":"NoYet"},{"name":"Jake","born":"2002","est":"2031","fin":"2032 - 2033","go":"NotSure","state":"NoYet"},{"name":"Sunghoon","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"Sunoo","born":"2003","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"},{"name":"Ni-Ki","born":"2005","est":"2034","fin":"2035 - 2036","go":"No","state":"DontGo"}],"service":[]},
+{"name":"EXO","color":"#E4A39E","members":[{"name":"Suho","born":"1991","est":"2020","fin":"2021 - 2022","go":"Yes","state":"Finished"},{"name":"Xiumin","born":"1990","est":"2019","fin":"2020 - 2021","go":"Yes","state":"Finished"},{"name":"Baekhyun","born":"1992","est":"2021","fin":"2022 - 2023","go":"Yes","state":"Finished"},{"name":"Chen","born":"1992","est":"2021","fin":"2022 - 2023","go":"Yes","state":"Finished"},{"name":"Chanyeol","born":"1992","est":"2021","fin":"2022 - 2023","go":"Yes","state":"Finished"},{"name":"D.O","born":"1993","est":"2022","fin":"2023 - 2024","go":"Yes","state":"Finished"},{"name":"Kai","born":"1994","est":"2023","fin":"2024 - 2025","go":"Yes","state":"Finished"},{"name":"Sehun","born":"1994","est":"2023","fin":"2024 - 2025","go":"Yes","state":"Finished"}],"service":[]},
+{"name":"GOT7","color":"#D9AAD4","members":[{"name":"JayB","born":"1994","est":"2023","fin":"2024 - 2025","go":"Yes","state":"Finished"},{"name":"Mark","born":"1993","est":"2023","fin":"2024 - 2025","go":"No","state":"DontGo"},{"name":"Jackson","born":"1994","est":"2026","fin":"2027 - 2028","go":"No","state":"DontGo"},{"name":"Jinyoung","born":"1994","est":"2025","fin":"2026 - 2027","go":"Yes","state":"Finished"},{"name":"Youngjae","born":"1996","est":"2022","fin":"2023 - 2024","go":"Yes","state":"InProcess"},{"name":"BamBam","born":"1997","est":"2023","fin":"2024 - 2025","go":"No","state":"DontGo"},{"name":"Yugyeom","born":"1997","est":"2026","fin":"2027 - 2028","go":"Yes","state":"InProcess"}],"service":[{"name":"Youngjae","type":"Social","d":27,"m":11,"y":2025,"state":"InProcess"},{"name":"Yugyeom","type":"Militar","d":29,"m":9,"y":2025,"state":"InProcess"}]},
+{"name":"IKON","color":"#AF5526","members":[{"name":"Jinhwan","born":"1994","est":"2023","fin":"2024 - 2025","go":"Yes","state":"Finished"},{"name":"Song","born":"1995","est":"2024","fin":"2025 - 2026","go":"Yes","state":"Finished"},{"name":"Bobby","born":"1995","est":"2024","fin":"2025 - 2026","go":"Yes","state":"Finished"},{"name":"DK","born":"1997","est":"2026","fin":"2027 - 2028","go":"Yes","state":"InProcess"},{"name":"Ju-ne","born":"1997","est":"2026","fin":"2027 - 2028","go":"Yes","state":"NoYet"},{"name":"Chan","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"Finished"}],"service":[{"name":"DK","type":"Militar","d":28,"m":7,"y":2025,"state":"InProcess"}]},
+{"name":"LNGSHOT","color":"#73A0B4","members":[{"name":"Ohyul","born":"2006","est":"2035","fin":"2036 - 2037","go":"Yes","state":"NoYet"},{"name":"Ryul","born":"2006","est":"2035","fin":"2036 - 2037","go":"Yes","state":"NoYet"},{"name":"Woojin","born":"2008","est":"2037","fin":"2038 - 2039","go":"Yes","state":"NoYet"},{"name":"Louis","born":"2010","est":"2039","fin":"2040 - 2041","go":"NotSure","state":"NoYet"}],"service":[]},
+{"name":"LUN8","color":"#E97132","members":[{"name":"Jinsu","born":"2003","est":"2028","fin":"2029 - 2030","go":"Yes","state":"NoYet"},{"name":"Yuma","born":"1999","est":"2030","fin":"2031 - 2032","go":"No","state":"DontGo"},{"name":"Chael","born":"2001","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"},{"name":"Takuma","born":"2003","est":"2032","fin":"2033 - 2034","go":"No","state":"DontGo"},{"name":"Junwoo","born":"2003","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"},{"name":"Dohyun","born":"2003","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"},{"name":"Ian","born":"2003","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"}],"service":[]},
+{"name":"Monsta X","color":"#D1D1D1","members":[{"name":"Shownu","born":"1992","est":"2021","fin":"2022 - 2023","go":"Yes","state":"Finished"},{"name":"Minhyuk","born":"1993","est":"2022","fin":"2023 - 2024","go":"Yes","state":"Finished"},{"name":"Kihyun","born":"1993","est":"2022","fin":"2023 - 2024","go":"Yes","state":"Finished"},{"name":"Hyungwon","born":"1994","est":"2023","fin":"2024 - 2025","go":"Yes","state":"Finished"},{"name":"Joohoney","born":"1994","est":"2023","fin":"2024 - 2025","go":"Yes","state":"Finished"},{"name":"I.M","born":"1996","est":"2025","fin":"2026 - 2027","go":"Yes","state":"InProcess"}],"service":[{"name":"I.M","type":"Militar","d":9,"m":2,"y":2026,"state":"InProcess"}]},
+{"name":"NCT","color":"#B8DCAB","members":[{"name":"TAEYONG","born":"1995","est":"2024","fin":"2025 - 2026","go":"Yes","state":"Finished"},{"name":"JOHNNY","born":"1995","est":"2024","fin":"2025 - 2026","go":"No","state":"DontGo"},{"name":"YUTA","born":"1995","est":"2024","fin":"2025 - 2026","go":"No","state":"DontGo"},{"name":"KUN","born":"1996","est":"2025","fin":"2026 - 2027","go":"No","state":"DontGo"},{"name":"DOYOUNG","born":"1996","est":"2025","fin":"2026 - 2027","go":"Yes","state":"InProcess"},{"name":"TEN","born":"1996","est":"2025","fin":"2026 - 2027","go":"No","state":"DontGo"},{"name":"JAEHYUN","born":"1997","est":"2026","fin":"2027 - 2028","go":"Yes","state":"Finished"},{"name":"WINWIN","born":"1997","est":"2026","fin":"2027 - 2028","go":"No","state":"DontGo"},{"name":"JUNGWOO","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"InProcess"},{"name":"MARK","born":"1999","est":"2028","fin":"2029 - 2030","go":"No","state":"DontGo"},{"name":"XIAOJUN","born":"1999","est":"2028","fin":"2029 - 2030","go":"No","state":"DontGo"},{"name":"HENDERY","born":"1999","est":"2028","fin":"2029 - 2030","go":"No","state":"DontGo"},{"name":"RENJUN","born":"2000","est":"2029","fin":"2030 - 2031","go":"No","state":"DontGo"},{"name":"JENO","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"},{"name":"HAECHAN","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"},{"name":"JAEMIN","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"},{"name":"YANGYANG","born":"2000","est":"2029","fin":"2030 - 2031","go":"No","state":"DontGo"},{"name":"CHENLE","born":"2001","est":"2030","fin":"2031 - 2032","go":"No","state":"DontGo"},{"name":"JISUNG","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"SION","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"RIKU","born":"2003","est":"2032","fin":"2033 - 2034","go":"No","state":"DontGo"},{"name":"YUSHI","born":"2004","est":"2033","fin":"2034 - 2035","go":"No","state":"DontGo"},{"name":"JAEHEE","born":"2005","est":"2034","fin":"2035 - 2036","go":"Yes","state":"NoYet"},{"name":"RYO","born":"2007","est":"2036","fin":"2037 - 2038","go":"No","state":"DontGo"},{"name":"SAKUYA","born":"2007","est":"2036","fin":"2037 - 2038","go":"No","state":"DontGo"}],"service":[{"name":"DOYOUNG","type":"Militar","d":8,"m":12,"y":2025,"state":"InProcess"},{"name":"JUNGWOO","type":"Militar","d":8,"m":12,"y":2025,"state":"InProcess"}]},
+{"name":"ONEUS","color":"#73A0B4","members":[{"name":"Seoho","born":"1996","est":"2025","fin":"2026 - 2027","go":"Yes","state":"InProcess"},{"name":"Leedo","born":"1997","est":"2026","fin":"2027 - 2028","go":"Yes","state":"NoYet"},{"name":"Keonhee","born":"1998","est":"2027","fin":"2028 - 2029","go":"No","state":"DontGo"},{"name":"Hwanwoong","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"NoYet"},{"name":"Xion","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"}],"service":[{"name":"Seoho","type":"Militar","d":17,"m":2,"y":2025,"state":"Finished"}]},
+{"name":"P1Harmony","color":"#73A0B4","members":[{"name":"Keeho","born":"2001","est":"2030","fin":"2031 - 2032","go":"No","state":"DontGo"},{"name":"Theo","born":"2001","est":"2030","fin":"2031 - 2032","go":"Yes","state":"NoYet"},{"name":"Jiung","born":"2001","est":"2030","fin":"2031 - 2032","go":"Yes","state":"NoYet"},{"name":"Intak","born":"2003","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"},{"name":"Soul","born":"2005","est":"2034","fin":"2035 - 2036","go":"No","state":"DontGo"},{"name":"Joingseob","born":"2005","est":"2034","fin":"2035 - 2036","go":"Yes","state":"NoYet"}],"service":[]},
+{"name":"Riize","color":"#73A0B4","members":[{"name":"Shotaro","born":"2000","est":"2029","fin":"2030 - 2031","go":"No","state":"DontGo"},{"name":"Eunseok","born":"2001","est":"2030","fin":"2031 - 2032","go":"Yes","state":"NoYet"},{"name":"Sungchan","born":"2001","est":"2030","fin":"2031 - 2032","go":"Yes","state":"NoYet"},{"name":"Wonbin","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"Sohee","born":"2003","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"},{"name":"Anton","born":"2005","est":"2034","fin":"2035 - 2036","go":"No","state":"DontGo"}],"service":[]},
+{"name":"SEVENTEEN","color":"#F6C6AD","members":[{"name":"S.COUPS","born":"1995","est":"2023","fin":"2025 - 2026","go":"No","state":"DontGo"},{"name":"JEONGHAN","born":"1995","est":"2024","fin":"2025 - 2026","go":"Yes","state":"Finished"},{"name":"JOSHUA","born":"1995","est":"2024","fin":"2025 - 2026","go":"No","state":"DontGo"},{"name":"JUN","born":"1996","est":"2025","fin":"2026 - 2027","go":"No","state":"DontGo"},{"name":"HOSHI","born":"1996","est":"2025","fin":"2026 - 2027","go":"Yes","state":"Finished"},{"name":"WONWOO","born":"1996","est":"2025","fin":"2026 - 2027","go":"Yes","state":"InProcess"},{"name":"WOOZI","born":"1996","est":"2025","fin":"2026 - 2027","go":"Yes","state":"InProcess"},{"name":"DK","born":"1997","est":"2026","fin":"2027 - 2028","go":"Yes","state":"InProcess"},{"name":"MINGYU","born":"1997","est":"2026","fin":"2027 - 2028","go":"Yes","state":"InProcess"},{"name":"THE8","born":"1997","est":"2026","fin":"2027 - 2028","go":"No","state":"DontGo"},{"name":"SEUNGKWAN","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"InProcess"},{"name":"VERNON","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"InProcess"},{"name":"DINO","born":"1999","est":"2028","fin":"2029 - 2030","go":"Yes","state":"InProcess"}],"service":[{"name":"JEONGHAN","type":"Social","d":26,"m":9,"y":2024,"state":"Finished"},{"name":"WONWOO","type":"Social","d":3,"m":4,"y":2025,"state":"InProcess"},{"name":"HOSHI","type":"Militar","d":15,"m":9,"y":2025,"state":"Finished"},{"name":"WOOZI","type":"Militar","d":16,"m":9,"y":2025,"state":"InProcess"},{"name":"VERNON","type":"Social","d":20,"m":8,"y":2026,"state":"InProcess"},{"name":"DK","type":"Militar","d":8,"m":9,"y":2026,"state":"InProcess"},{"name":"Mingyu","type":"Social","d":10,"m":9,"y":2026,"state":"InProcess"},{"name":"Seungkwan","type":"Militar","d":26,"m":10,"y":2026,"state":"InProcess"},{"name":"Dino","type":"Militar","d":26,"m":10,"y":2026,"state":"InProcess"}]},
+{"name":"SF9","color":"#E4A39E","members":[{"name":"Inseong","born":"1993","est":"2022","fin":"2023 - 2024","go":"Yes","state":"Finished"},{"name":"Youngbin","born":"1993","est":"2022","fin":"2023 - 2024","go":"Yes","state":"Finished"},{"name":"Jaeyoon","born":"1994","est":"2023","fin":"2024 - 2025","go":"Yes","state":"Finished"},{"name":"Dawon","born":"1995","est":"2024","fin":"2025 - 2026","go":"Yes","state":"Finished"},{"name":"Zuho","born":"1996","est":"2025","fin":"2026 - 2027","go":"Yes","state":"InProcess"},{"name":"Rowoon","born":"1996","est":"2025","fin":"2026 - 2027","go":"Yes","state":"InProcess"},{"name":"Taeyang","born":"1997","est":"2026","fin":"2027 - 2028","go":"Yes","state":"InProcess"},{"name":"Hwiyoung","born":"1999","est":"2028","fin":"2029 - 2030","go":"Yes","state":"NoYet"},{"name":"Chani","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"}],"service":[{"name":"Zuho","type":"Militar","d":11,"m":5,"y":2026,"state":"InProcess"},{"name":"Rowoon","type":"Militar","d":27,"m":10,"y":2025,"state":"InProcess"},{"name":"Taeyang","type":"Militar","d":8,"m":12,"y":2025,"state":"InProcess"}]},
+{"name":"SHINee","color":"#73A0B4","members":[{"name":"ONEW","born":"1989","est":"2018","fin":"2019 - 2020","go":"Yes","state":"Finished"},{"name":"Jonghyun","born":"1990","est":null,"fin":null,"go":null,"state":"Always"},{"name":"Key","born":"1991","est":"2020","fin":"2021 - 2022","go":"Yes","state":"Finished"},{"name":"Minho","born":"1991","est":"2020","fin":"2021 - 2022","go":"Yes","state":"Finished"},{"name":"Taemin","born":"1993","est":"2022","fin":"2023 - 2024","go":"Yes","state":"Finished"}],"service":[]},
+{"name":"STRAYKIDS","color":"#E4A39E","members":[{"name":"BANGCHAN","born":"1997","est":"2026","fin":"2027 - 2028","go":"No","state":"DontGo"},{"name":"LEEKNOW","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"NoYet"},{"name":"CHANGBIN","born":"1999","est":"2028","fin":"2029 - 2030","go":"Yes","state":"NoYet"},{"name":"HYUNJIN","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"},{"name":"HAN","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"},{"name":"FELIX","born":"2000","est":"2029","fin":"2030 - 2031","go":"No","state":"DontGo"},{"name":"SEUNGMIN","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"},{"name":"I.N","born":"2001","est":"2030","fin":"2031 - 2032","go":"Yes","state":"NoYet"}],"service":[]},
+{"name":"Tempest","color":"#D9AAD4","members":[{"name":"Hanbin","born":"1998","est":"2027","fin":"2028 - 2029","go":"No","state":"DontGo"},{"name":"Hyeongseop","born":"1999","est":"2028","fin":"2029 - 2030","go":"Yes","state":"NoYet"},{"name":"Hyuk","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"},{"name":"Lew","born":"2001","est":"2030","fin":"2031 - 2032","go":"Yes","state":"NoYet"},{"name":"Hwarang (KiDo)","born":"2001","est":"2030","fin":"2031 - 2032","go":"Yes","state":"Finished"},{"name":"Eunchan","born":"2001","est":"2030","fin":"2031 - 2032","go":"Yes","state":"NoYet"},{"name":"Taerae","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"}],"service":[{"name":"Hwarang (KiDo)","type":"Militar","d":28,"m":10,"y":2024,"state":"Finished"}]},
+{"name":"The Rose","color":"#73A0B4","members":[{"name":"Woosung","born":"1993","est":"2022","fin":"2023 - 2024","go":"No","state":"DontGo"},{"name":"Dojoon","born":"1993","est":"2022","fin":"2023 - 2024","go":"Yes","state":"Finished"},{"name":"Hajoon","born":"1994","est":"2023","fin":"2024 - 2025","go":"Yes","state":"Finished"},{"name":"Taegyeom","born":"1994","est":"2023","fin":"2024 - 2025","go":"Yes","state":"Finished"}],"service":[]},
+{"name":"THEBOYZ","color":"#D9D9D9","members":[{"name":"SANGYEON","born":"1996","est":"2025","fin":"2026 - 2027","go":"Yes","state":"InProcess"},{"name":"JACOB","born":"1997","est":"2026","fin":"2027 - 2028","go":"No","state":"DontGo"},{"name":"YOUNGHOON","born":"1997","est":"2026","fin":"2027 - 2028","go":"Yes","state":"NoYet"},{"name":"HYUNJAE","born":"1997","est":"2026","fin":"2027 - 2028","go":"Yes","state":"NoYet"},{"name":"JUYEON","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"NoYet"},{"name":"KEVIN","born":"1998","est":"2027","fin":"2028 - 2029","go":"No","state":"DontGo"},{"name":"NEW","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"NoYet"},{"name":"Q","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"NoYet"},{"name":"HANKYEON","born":"1999","est":"2028","fin":"2029 - 2030","go":"Yes","state":"NoYet"},{"name":"SUNWOO","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"},{"name":"ERIC","born":"2000","est":"2029","fin":"2030 - 2031","go":"NotSure","state":"NoYet"}],"service":[{"name":"SANGYEON","type":"Militar","d":17,"m":3,"y":2025,"state":"Finished"}]},
+{"name":"TNX","color":"#73A0B4","members":[{"name":"Taehun","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"Hyunsoo","born":"2003","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"},{"name":"Junhyeok","born":"2004","est":"2033","fin":"2034 - 2035","go":"Yes","state":"NoYet"},{"name":"Hwi","born":"2004","est":"2033","fin":"2034 - 2035","go":"Yes","state":"NoYet"},{"name":"Sungjun","born":"2005","est":"2034","fin":"2035 - 2036","go":"Yes","state":"NoYet"}],"service":[]},
+{"name":"TREASURE","color":"#D9D9D9","members":[{"name":"Hyunsuk","born":"1999","est":"2028","fin":"2029 - 2030","go":"Yes","state":"NoYet"},{"name":"Jihoon","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"},{"name":"Yoshi","born":"2000","est":"2029","fin":"2030 - 2031","go":"No","state":"DontGo"},{"name":"Junkyu","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"},{"name":"Jaehyuk","born":"2001","est":"2030","fin":"2031 - 2032","go":"Yes","state":"NoYet"},{"name":"Asahi","born":"2001","est":"2030","fin":"2031 - 2032","go":"No","state":"DontGo"},{"name":"Doyoung","born":"2003","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"},{"name":"Haruto","born":"2004","est":"2033","fin":"2034 - 2035","go":"No","state":"DontGo"},{"name":"Jeongwoo","born":"2004","est":"2033","fin":"2034 - 2035","go":"Yes","state":"NoYet"},{"name":"Junghwan","born":"2005","est":"2034","fin":"2035 - 2036","go":"Yes","state":"NoYet"}],"service":[]},
+{"name":"TWS","color":"#73A0B4","members":[{"name":"Shinyu","born":"2003","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"},{"name":"Dohoon","born":"2005","est":"2034","fin":"2035 - 2036","go":"Yes","state":"NoYet"},{"name":"Youngjae","born":"2005","est":"2034","fin":"2035 - 2036","go":"Yes","state":"NoYet"},{"name":"Hanjin","born":"2006","est":"2035","fin":"2036 - 2037","go":"No","state":"DontGo"},{"name":"Jihoon","born":"2006","est":"2035","fin":"2036 - 2037","go":"Yes","state":"NoYet"},{"name":"Kyungmin","born":"2007","est":"2036","fin":"2037 - 2038","go":"Yes","state":"NoYet"}],"service":[]},
+{"name":"TXT","color":"#0B77A0","members":[{"name":"Soobin","born":"2000","est":"2029","fin":"2030 - 2031","go":"Yes","state":"NoYet"},{"name":"Yeonjun","born":"1999","est":"2028","fin":"2029 - 2030","go":"Yes","state":"NoYet"},{"name":"Beomgyu","born":"2001","est":"2030","fin":"2031 - 2032","go":"Yes","state":"NoYet"},{"name":"Taehyun","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"HueningKai","born":"2002","est":"2031","fin":"2032 - 2033","go":"No","state":"DontGo"}],"service":[]},
+{"name":"WAKER","color":"#73A0B4","members":[{"name":"Kohyeon","born":"1994","est":"2023","fin":"2024 - 2025","go":"Yes","state":"Finished"},{"name":"Kwon Hyeop","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"Finished"},{"name":"Ijun","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"NoYet"},{"name":"Leo","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"Saebyeol","born":"2004","est":"2033","fin":"2034 - 2035","go":"Yes","state":"NoYet"},{"name":"Sebum","born":"2004","est":"2033","fin":"2034 - 2035","go":"Yes","state":"NoYet"}],"service":[]},
+{"name":"Xdinary Heroes","color":"#AF5526","members":[{"name":"Gunil","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"NoYet"},{"name":"Jungsu","born":"2001","est":"2030","fin":"2031 - 2032","go":"Yes","state":"NoYet"},{"name":"Gaon","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"O.de","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"Junhan","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"Jooyeon","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"}],"service":[]},
+{"name":"Zerobaseone","color":"#0B77A0","members":[{"name":"Hanbin","born":"2001","est":"2030","fin":"2031 - 2032","go":"Yes","state":"NoYet"},{"name":"Jiwoong","born":"1998","est":"2027","fin":"2028 - 2029","go":"Yes","state":"NoYet"},{"name":"Matthew","born":"2002","est":"2031","fin":"2032 - 2033","go":"No","state":"DontGo"},{"name":"Tae-rae","born":"2002","est":"2031","fin":"2032 - 2033","go":"Yes","state":"NoYet"},{"name":"Gun-wook","born":"2005","est":"2034","fin":"2035 - 2036","go":"Yes","state":"NoYet"}],"service":[]},
+{"name":"Soloist","color":"#73A0B4","members":[{"name":"Seunghan","born":"2003","est":"2032","fin":"2033 - 2034","go":"Yes","state":"NoYet"}],"service":[]}
+];
+/*DATA-END*/
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const STATE = {Finished:"Finished", InProcess:"In process", NoYet:"Not yet", WeHaveDate:"Date set", DontGo:"Not going", Always:"Always a member"};
+const GO = {Yes:"Yes", No:"No", NotSure:"Not sure"};
+const badge = s => `<span class="state ${esc(s)}">${esc(STATE[s] || s)}</span>`;
+const fmt = d => d.toLocaleDateString("en-GB", {day:"numeric", month:"long", year:"numeric"});
+const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+const DAY = 864e5;
+
+// Color de texto legible sobre el color de cada grupo
+function textOn(hex){
+  const [r,g,b] = [1,3,5].map(i => parseInt(hex.substr(i,2),16)/255).map(v => v<=.03928 ? v/12.92 : ((v+.055)/1.055)**2.4);
+  return .2126*r + .7152*g + .0722*b > .22 ? "#1f1b2e" : "#ffffff";
+}
+
+for (const g of DATA) {
+  g.id = slug(g.name);
+  g.css = `--c:${g.color};--t:${textOn(g.color)}`;
+  for (const d of g.service) {
+    d.id = g.id + "/" + slug(d.name);
+    // Misma regla del Excel: 21 meses si es Social, 18 si es Militar, menos un dia
+    d.start = new Date(d.y, d.m - 1, d.d);
+    d.end = new Date(d.y, d.m - 1 + (d.type === "Social" ? 21 : 18), d.d - 1);
+    d.left = Math.round((d.end - today) / DAY);
+    if (d.left <= 0 && d.state === "InProcess") d.state = "Finished";
+  }
+  for (const m of g.members) {
+    m.service = g.service.find(d => slug(d.name) === slug(m.name));
+    if (m.service) m.state = m.service.state;
+  }
+}
+
+$("tiles").innerHTML = DATA.map(g => {
+  const n = g.members.filter(m => m.state === "InProcess").length;
+  return `<li><a href="#groups/${g.id}" style="${g.css}"><b>${esc(g.name)}</b><span>${n ? n + " serving now" : ""}</span></a></li>`;
+}).join("");
+
+$("groups").innerHTML = DATA.map(g => `
+<section class="group" id="groups/${g.id}" style="${g.css}" tabindex="-1">
+  <header><h2>${esc(g.name)}</h2>${g.service.length ? `<a href="#dates/${g.id}">Service dates</a>` : ""}</header>
+  <table><thead><tr><th>Member</th><th>Born</th><th>Est. service year</th><th>Est. finish</th><th>Has to go?</th><th>Current state</th></tr></thead><tbody>
+  ${g.members.map(m => `<tr class="${m.go === "No" ? "no" : ""}${m.service ? " link" : ""}"${m.service ? ` data-go="#dates/${m.service.id}"` : ""}>
+    <th scope="row">${esc(m.name)}${m.service ? ` <a href="#dates/${m.service.id}" aria-label="See dates for ${esc(m.name)}" style="font-weight:400;font-size:.9rem;white-space:nowrap">See dates</a>` : ""}</th>
+    <td data-l="Born">${esc(m.born)}</td>
+    <td data-l="Est. service year" class="est">${esc(m.est) || "–"}</td>
+    <td data-l="Est. finish" class="est">${esc(m.fin) || "–"}</td>
+    <td data-l="Has to go?">${esc(GO[m.go] || m.go) || "–"}</td>
+    <td data-l="Current state">${badge(m.state)}</td></tr>`).join("")}
+  </tbody></table>
+</section>`).join("");
+
+$("dates").innerHTML = DATA.filter(g => g.service.length).map(g => `
+<section class="group" id="dates/${g.id}" style="${g.css}" tabindex="-1">
+  <header><h2>${esc(g.name)}</h2><a href="#groups/${g.id}">All members</a></header>
+  <table><thead><tr><th>Member</th><th>Service</th><th>Begin</th><th>Release</th><th>Days to discharge</th><th>Current state</th></tr></thead><tbody>
+  ${g.service.map(d => {
+    const pct = Math.max(0, Math.min(100, (today - d.start) / (d.end - d.start) * 100));
+    return `<tr id="dates/${d.id}" tabindex="-1">
+    <th scope="row">${esc(d.name)}</th>
+    <td data-l="Service">${d.type === "Militar" ? "Military" : esc(d.type)}</td>
+    <td data-l="Begin">${fmt(d.start)}</td>
+    <td data-l="Release">${fmt(d.end)}</td>
+    <td data-l="Days to discharge" class="days">${d.left > 0 ? `<b>${d.left}</b><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span>` : "Congratulations!"}</td>
+    <td data-l="Current state">${badge(d.state)}</td></tr>`;
+  }).join("")}
+  </tbody></table>
+</section>`).join("");
+
+$("form").outerHTML = /^https:\/\//.test(FORM_URL)
+  ? `<a class="form" href="${esc(FORM_URL)}" target="_blank" rel="noopener">Send a suggestion or idea</a>`
+  : `<span class="form off">Suggestion form coming soon</span>`;
+
+$("q").addEventListener("input", e => {
+  const q = e.target.value.trim().toLowerCase();
+  let shown = 0;
+  [...$("tiles").children].forEach((li, i) => {
+    const ok = [DATA[i].name, ...DATA[i].members.map(m => m.name)].some(n => n.toLowerCase().includes(q));
+    li.hidden = !ok; shown += ok;
+  });
+  $("none").hidden = shown > 0;
+});
+
+$("groups").addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-go]");
+  if (tr && !e.target.closest("a")) location.hash = tr.dataset.go;
+});
+
+// Navegacion: #home, #groups/bts, #dates/seventeen/hoshi
+function route(){
+  const hash = decodeURIComponent(location.hash.slice(1));
+  let view = hash.split("/")[0];
+  if (!["home","groups","dates"].includes(view)) view = "home";
+  for (const v of ["home","groups","dates"]) {
+    $("v-" + v).hidden = v !== view;
+    const a = document.querySelector(`nav a[href="#${v}"]`);
+    v === view ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current");
+  }
+  document.querySelectorAll(".hit").forEach(x => x.classList.remove("hit"));
+  const target = hash.includes("/") && $(hash);
+  if (!target) return scrollTo(0, 0);
+  if (target.tagName === "TR") target.classList.add("hit");
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:"start"});
+}
+addEventListener("hashchange", route);
+route();
+// Al cargar la tipografia cambian las alturas: recolocar una vez
+if (location.hash.includes("/") && document.fonts) document.fonts.ready.then(route);
+</script>
+</body>
+</html>
