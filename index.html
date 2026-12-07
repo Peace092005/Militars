@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Militars: K-pop military service tracker</title>
 <meta name="description" content="Find a K-pop group and see who has served, who is serving now and when they come back.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f1b2e">
+<meta name="apple-mobile-web-app-title" content="Militars">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -52,6 +57,12 @@ a.form:hover{background:#3b3456}
 .tiles a:hover{transform:translateY(-3px)}
 .tiles b{font-size:1.2rem;line-height:1.15;font-weight:800;overflow-wrap:anywhere}
 .tiles span{font-size:.875rem}
+
+.app{margin:0 0 24px;padding:14px 18px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.app summary{cursor:pointer;font-weight:600}
+.app p{margin:10px 0 0}
+.app button{margin-top:12px;border:0;cursor:pointer;font-family:inherit;font-size:1rem}
+@media(display-mode:standalone){.app{display:none}}
 
 /* 2 y 3. Secciones por grupo */
 .group{margin-top:32px;background:var(--paper);border-radius:10px;overflow:hidden;border:1px solid var(--line);scroll-margin-top:calc(var(--nav) + 16px)}
@@ -103,6 +114,12 @@ footer{border-top:1px solid var(--line);padding:20px 0 36px;color:var(--soft);fo
       <input id="q" type="search" placeholder="Search a group or member" aria-label="Search a group or member" autocomplete="off">
       <span id="form"></span>
     </div>
+    <details class="app">
+      <summary>Get Militars as an app on your phone</summary>
+      <button class="form" id="install" type="button" hidden>Install app</button>
+      <p><b>iPhone:</b> open this page in Safari, tap Share, then “Add to Home Screen”.</p>
+      <p><b>Android:</b> open this page in Chrome, tap the ⋮ menu, then “Add to Home screen” or “Install app”.</p>
+    </details>
     <ul class="tiles" id="tiles"></ul>
     <p id="none" role="status" hidden>No group or member matches that search.</p>
   </section>
@@ -282,6 +299,16 @@ addEventListener("hashchange", route);
 route();
 // Al cargar la tipografia cambian las alturas: recolocar una vez
 if (location.hash.includes("/") && document.fonts) document.fonts.ready.then(route);
+
+// App instalable
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+let installEvent;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; $("install").hidden = false; });
+$("install").addEventListener("click", () => { installEvent.prompt(); $("install").hidden = true; });
+// Si la app quedo abierta desde otro dia, recargar para actualizar los dias y los datos
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && new Date().toDateString() !== today.toDateString()) location.reload();
+});
 </script>
 </body>
 </html>
