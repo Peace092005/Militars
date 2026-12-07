@@ -92,7 +92,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 36px;color:var(--soft);fo
 </head>
 <body>
 <nav aria-label="Main"><div class="wrap">
-  <a href="#home">Home</a><a href="#groups">Groups</a><a href="#dates">Service dates</a>
+  <a href="#home">Home</a><a href="#groups">Groups</a><a href="#dates">Currently serving</a>
 </div></nav>
 
 <main class="wrap">
@@ -114,8 +114,8 @@ footer{border-top:1px solid var(--line);padding:20px 0 36px;color:var(--soft);fo
   </section>
 
   <section id="v-dates" hidden>
-    <h1>Service dates</h1>
-    <p class="lead">The days left update every day.</p>
+    <h1>Currently serving</h1>
+    <p class="lead">Members in military service right now, and the days left until each one is back.</p>
     <div id="dates"></div>
   </section>
 </main>
@@ -195,12 +195,15 @@ for (const g of DATA) {
     d.end = new Date(d.y, d.m - 1 + (d.type === "Social" ? 21 : 18), d.d - 1);
     if (d.early) { const [y, m, n] = d.early.split("-"); d.end = new Date(y, m - 1, n); } // Salida anticipada (columna M)
     d.left = Math.round((d.end - today) / DAY);
-    if (d.left <= 0 && d.state === "InProcess") d.state = "Finished";
+    if (d.left <= 0) d.state = "Finished";
   }
   for (const m of g.members) {
     m.service = g.service.find(d => slug(d.name) === slug(m.name));
     if (m.service) m.state = m.service.state;
+    if (m.state === "Finished") m.service = null;
   }
+  // Quien ya termino no aparece en la pagina 3
+  g.service = g.service.filter(d => d.state !== "Finished");
 }
 
 $("tiles").innerHTML = DATA.map(g => {
@@ -210,7 +213,7 @@ $("tiles").innerHTML = DATA.map(g => {
 
 $("groups").innerHTML = DATA.map(g => `
 <section class="group" id="groups/${g.id}" style="${g.css}" tabindex="-1">
-  <header><h2>${esc(g.name)}</h2>${g.service.length ? `<a href="#dates/${g.id}">Service dates</a>` : ""}</header>
+  <header><h2>${esc(g.name)}</h2>${g.service.length ? `<a href="#dates/${g.id}">Currently serving</a>` : ""}</header>
   <table><thead><tr><th>Member</th><th>Born</th><th>Est. service year</th><th>Est. finish</th><th>Has to go?</th><th>Current state</th></tr></thead><tbody>
   ${g.members.map(m => `<tr class="${m.go === "No" ? "no" : ""}${m.service ? " link" : ""}"${m.service ? ` data-go="#dates/${m.service.id}"` : ""}>
     <th scope="row">${esc(m.name)}${m.service ? ` <a href="#dates/${m.service.id}" aria-label="See dates for ${esc(m.name)}" style="font-weight:400;font-size:.9rem;white-space:nowrap">See dates</a>` : ""}</th>
@@ -233,7 +236,7 @@ $("dates").innerHTML = DATA.filter(g => g.service.length).map(g => `
     <td data-l="Service">${d.type === "Militar" ? "Military" : esc(d.type)}</td>
     <td data-l="Begin">${fmt(d.start)}</td>
     <td data-l="Release">${fmt(d.end)}</td>
-    <td data-l="Days to discharge" class="days">${d.left > 0 ? `<b>${d.left}</b><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span>` : d.early ? "Early discharge" : "Congratulations!"}</td>
+    <td data-l="Days to discharge" class="days"><b>${d.left}</b><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span></td>
     <td data-l="Current state">${badge(d.state)}</td></tr>`;
   }).join("")}
   </tbody></table>
