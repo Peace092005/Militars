@@ -18,7 +18,7 @@
 /* ============================================================
    PEGA AQUI EL LINK DE TU GOOGLE FORM, entre las comillas:
    ============================================================ */
-const FORM_URL = "https://forms.gle/DYTLtVJBgsc8xJjA6";
+const FORM_URL = "https://forms.gle/iKirhGciGfymcfRQ9";
 </script>
 
 <style>
@@ -53,8 +53,18 @@ main.wrap{padding-top:44px;padding-bottom:72px}
 a.form:hover{background:#3b3456}
 .form.off{background:#e4e1ec;color:var(--soft)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;list-style:none;margin:0;padding:0}
-.tiles a{display:flex;flex-direction:column;justify-content:space-between;min-height:104px;height:100%;padding:12px 14px;border-radius:8px;background:var(--c);color:var(--t);text-decoration:none;transition:transform .15s}
-.tiles a:hover{transform:translateY(-3px)}
+.tiles a{display:flex;flex-direction:column;justify-content:space-between;min-height:104px;height:100%;padding:12px 14px;border-radius:8px;background:var(--c);color:var(--t);text-decoration:none}
+.tiles li{position:relative;transition:transform .15s}
+.tiles li:hover{transform:translateY(-3px)}
+.tiles li span{padding-right:30px}
+.tiles .fav{position:absolute;bottom:2px;right:2px;color:var(--t)}
+.home-h{margin:32px 0 12px;font-size:1.5rem;line-height:1.2;font-weight:800}
+.hint{margin:0;color:var(--soft)}
+.fav{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;background:none;color:inherit;cursor:pointer;vertical-align:middle}
+.fav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.fav[aria-pressed="true"] svg{fill:currentColor}
+tbody .fav{margin:-10px 0 -10px -12px}
+.group h2 .fav{margin:-10px 0 -8px -12px}
 .tiles b{font-size:1.2rem;line-height:1.15;font-weight:800;overflow-wrap:anywhere}
 .tiles span{font-size:.875rem}
 
@@ -120,6 +130,12 @@ footer{border-top:1px solid var(--line);padding:20px 0 36px;color:var(--soft);fo
       <p><b>iPhone:</b> open this page in Safari, tap Share, then “Add to Home Screen”.</p>
       <p><b>Android:</b> open this page in Chrome, tap the ⋮ menu, then “Add to Home screen” or “Install app”.</p>
     </details>
+    <div id="favs">
+      <h2 class="home-h" id="favs-h" tabindex="-1">Your favorites</h2>
+      <p class="hint" id="favs-hint">Tap the star on any group or member to keep them here.</p>
+      <ul class="tiles" id="favs-list"></ul>
+    </div>
+    <h2 class="home-h">All groups</h2>
     <ul class="tiles" id="tiles"></ul>
     <p id="none" role="status" hidden>No group or member matches that search.</p>
   </section>
@@ -215,6 +231,7 @@ for (const g of DATA) {
     if (d.left <= 0) d.state = "Finished";
   }
   for (const m of g.members) {
+    m.id = g.id + "/" + slug(m.name);
     m.service = g.service.find(d => slug(d.name) === slug(m.name));
     if (m.service) m.state = m.service.state;
     if (m.state === "Finished") m.service = null;
@@ -223,17 +240,48 @@ for (const g of DATA) {
   g.service = g.service.filter(d => d.state !== "Finished");
 }
 
-$("tiles").innerHTML = DATA.map(g => {
+// Favoritos: se guardan solo en el navegador de cada persona
+const FAV_KEY = "militars-favorites";
+let favs = new Set();
+function loadFavs(){
+  try { const v = JSON.parse(localStorage.getItem(FAV_KEY)); favs = new Set(Array.isArray(v) ? v : []); } catch { favs = new Set(); }
+}
+const star = (id, name) => `<button class="fav" type="button" data-fav="${id}" aria-pressed="false" aria-label="Favorite: ${esc(name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/></svg></button>`;
+const tile = (g, href, id, name, note) => `<li style="${g.css}"><a href="${href}"><b>${esc(name)}</b><span>${esc(note)}</span></a>${star(id, name)}</li>`;
+const groupTile = g => {
   const n = g.members.filter(m => m.state === "InProcess").length;
-  return `<li><a href="#groups/${g.id}" style="${g.css}"><b>${esc(g.name)}</b><span>${n ? n + " serving now" : ""}</span></a></li>`;
-}).join("");
+  return tile(g, "#groups/" + g.id, g.id, g.name, n ? n + " serving now" : "");
+};
+const memberTile = (g, m) => tile(g, m.service ? "#dates/" + m.service.id : "#groups/" + m.id, m.id, m.name,
+  g.name + ": " + (m.service ? m.service.left + (m.service.left === 1 ? " day left" : " days left") : STATE[m.state] || m.state));
+
+function showFavs(){
+  const groups = DATA.filter(g => favs.has(g.id)).map(groupTile);
+  const members = DATA.flatMap(g => g.members.filter(m => favs.has(m.id)).map(m => memberTile(g, m)));
+  $("favs-list").innerHTML = [...groups, ...members].join("");
+  $("favs-hint").hidden = groups.length + members.length > 0;
+  document.querySelectorAll("[data-fav]").forEach(b => b.setAttribute("aria-pressed", favs.has(b.dataset.fav)));
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-fav]");
+  if (!b) return;
+  const id = b.dataset.fav, inList = $("favs-list").contains(b);
+  loadFavs();
+  favs.has(id) ? favs.delete(id) : favs.add(id);
+  try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch {}
+  showFavs();
+  if (inList) $("favs-h").focus({preventScroll:true});
+});
+addEventListener("storage", e => { if (e.key === FAV_KEY) { loadFavs(); showFavs(); } });
+
+$("tiles").innerHTML = DATA.map(groupTile).join("");
 
 $("groups").innerHTML = DATA.map(g => `
 <section class="group" id="groups/${g.id}" style="${g.css}" tabindex="-1">
-  <header><h2>${esc(g.name)}</h2>${g.service.length ? `<a href="#dates/${g.id}">Currently serving</a>` : ""}</header>
+  <header><h2>${star(g.id, g.name)}${esc(g.name)}</h2>${g.service.length ? `<a href="#dates/${g.id}">Currently serving</a>` : ""}</header>
   <table><thead><tr><th>Member</th><th>Born</th><th>Est. service year</th><th>Est. finish</th><th>Has to go?</th><th>Current state</th></tr></thead><tbody>
-  ${g.members.map(m => `<tr class="${m.go === "No" ? "no" : ""}${m.service ? " link" : ""}"${m.service ? ` data-go="#dates/${m.service.id}"` : ""}>
-    <th scope="row">${esc(m.name)}${m.service ? ` <a href="#dates/${m.service.id}" aria-label="See dates for ${esc(m.name)}" style="font-weight:400;font-size:.9rem;white-space:nowrap">See dates</a>` : ""}</th>
+  ${g.members.map(m => `<tr id="groups/${m.id}" tabindex="-1" class="${m.go === "No" ? "no" : ""}${m.service ? " link" : ""}"${m.service ? ` data-go="#dates/${m.service.id}"` : ""}>
+    <th scope="row">${star(m.id, m.name)}${esc(m.name)}${m.service ? ` <a href="#dates/${m.service.id}" aria-label="See dates for ${esc(m.name)}" style="font-weight:400;font-size:.9rem;white-space:nowrap">See dates</a>` : ""}</th>
     <td data-l="Born">${esc(m.born)}</td>
     <td data-l="Est. service year" class="est">${esc(m.est) || "–"}</td>
     <td data-l="Est. finish" class="est">${esc(m.fin) || "–"}</td>
@@ -244,12 +292,12 @@ $("groups").innerHTML = DATA.map(g => `
 
 $("dates").innerHTML = DATA.filter(g => g.service.length).map(g => `
 <section class="group" id="dates/${g.id}" style="${g.css}" tabindex="-1">
-  <header><h2>${esc(g.name)}</h2><a href="#groups/${g.id}">All members</a></header>
+  <header><h2>${star(g.id, g.name)}${esc(g.name)}</h2><a href="#groups/${g.id}">All members</a></header>
   <table><thead><tr><th>Member</th><th>Service</th><th>Begin</th><th>Release</th><th>Days to discharge</th><th>Current state</th></tr></thead><tbody>
   ${g.service.map(d => {
     const pct = Math.max(0, Math.min(100, (today - d.start) / (d.end - d.start) * 100));
     return `<tr id="dates/${d.id}" tabindex="-1">
-    <th scope="row">${esc(d.name)}</th>
+    <th scope="row">${star(d.id, d.name)}${esc(d.name)}</th>
     <td data-l="Service">${d.type === "Militar" ? "Military" : esc(d.type)}</td>
     <td data-l="Begin">${fmt(d.start)}</td>
     <td data-l="Release">${fmt(d.end)}</td>
@@ -263,8 +311,12 @@ $("form").outerHTML = /^https:\/\//.test(FORM_URL)
   ? `<a class="form" href="${esc(FORM_URL)}" target="_blank" rel="noopener">Send a suggestion or idea</a>`
   : `<span class="form off">Suggestion form coming soon</span>`;
 
+loadFavs();
+showFavs();
+
 $("q").addEventListener("input", e => {
   const q = e.target.value.trim().toLowerCase();
+  $("favs").hidden = q !== "";
   let shown = 0;
   [...$("tiles").children].forEach((li, i) => {
     const ok = [DATA[i].name, ...DATA[i].members.map(m => m.name)].some(n => n.toLowerCase().includes(q));
@@ -275,7 +327,7 @@ $("q").addEventListener("input", e => {
 
 $("groups").addEventListener("click", e => {
   const tr = e.target.closest("tr[data-go]");
-  if (tr && !e.target.closest("a")) location.hash = tr.dataset.go;
+  if (tr && !e.target.closest("a, button")) location.hash = tr.dataset.go;
 });
 
 // Navegacion: #home, #groups/bts, #dates/seventeen/hoshi
