@@ -234,8 +234,8 @@ for (const g of DATA) {
     m.service = g.service.find(d => slug(d.name) === slug(m.name));
     if (m.service) m.state = m.service.state;
     if (m.state === "Finished") m.service = null;
-    // Quien no va: sin anos estimados, solo su estado
-    if (m.state === "DontGo") m.est = m.fin = m.go = null;
+    // Quien no va: sin anos estimados
+    if (m.state === "DontGo") m.est = m.fin = null;
   }
   // Quien ya termino no aparece en la pagina 3
   g.service = g.service.filter(d => d.state !== "Finished");
