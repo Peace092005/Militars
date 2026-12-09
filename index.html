@@ -152,7 +152,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 36px;color:var(--soft);fo
   </section>
 </main>
 
-<footer><div class="wrap">Estimated years are approximations based on birth year.</div></footer>
+<footer><div class="wrap">Day counts follow Seoul time (KST). Estimated years are approximations based on birth year.</div></footer>
 
 <script>
 /*DATA-START*/
@@ -208,7 +208,10 @@ const STATE = {Finished:"Finished", InProcess:"In process", NoYet:"Not yet", WeH
 const GO = {Yes:"Yes", No:"No", NotSure:"Not sure"};
 const badge = s => `<span class="state ${esc(s)}">${esc(STATE[s] || s)}</span>`;
 const fmt = d => d.toLocaleDateString("en-GB", {day:"numeric", month:"long", year:"numeric"});
-const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+// Todos los conteos usan la fecha de Seul (KST), sin importar donde este quien abre la pagina
+const seoulDay = () => new Date().toLocaleDateString("en-CA", {timeZone: "Asia/Seoul"}); // "2026-12-09"
+const SEOUL = seoulDay();
+const today = (([y, m, d]) => new Date(y, m - 1, d))(SEOUL.split("-").map(Number));
 const DAY = 864e5;
 const days = n => n + (n === 1 ? " day" : " days");
 
@@ -368,10 +371,10 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) naviga
 let installEvent;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; $("install").hidden = false; });
 $("install").addEventListener("click", () => { installEvent.prompt(); $("install").hidden = true; });
-// Si la app quedo abierta desde otro dia, recargar para actualizar los dias y los datos
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && new Date().toDateString() !== today.toDateString()) location.reload();
-});
+// Cuando cambia el dia en Seul, recargar para actualizar los dias y los datos
+const checkDay = () => { if (!document.hidden && seoulDay() !== SEOUL) location.reload(); };
+document.addEventListener("visibilitychange", checkDay);
+setInterval(checkDay, 60000);
 </script>
 </body>
 </html>
