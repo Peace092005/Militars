@@ -232,7 +232,8 @@ for (const g of DATA) {
     d.toStart = Math.round((d.start - today) / DAY);
     if (d.toStart > 0) d.state = "WeHaveDate";
     else if (d.state === "WeHaveDate") d.state = "InProcess";
-    if (d.left <= 0) d.state = "Finished";
+    // El dia de salida sigue en la lista (D-DAY); desaparece al dia siguiente
+    if (d.left < 0) d.state = "Finished";
   }
   for (const m of g.members) {
     m.id = g.id + "/" + slug(m.name);
@@ -259,7 +260,7 @@ const groupTile = g => {
   return tile(g, "#groups/" + g.id, g.id, g.name, n ? n + " serving now" : "");
 };
 const memberTile = (g, m) => tile(g, m.service ? "#dates/" + m.service.id : "#groups/" + m.id, m.id, m.name,
-  g.name + ": " + (!m.service ? STATE[m.state] || m.state : m.service.toStart > 0 ? "enlists in " + days(m.service.toStart) : days(m.service.left) + " left"));
+  g.name + ": " + (!m.service ? STATE[m.state] || m.state : m.service.toStart > 0 ? "enlists in " + days(m.service.toStart) : m.service.toStart === 0 ? "E-DAY 🪖" : m.service.left === 0 ? "D-DAY 🎉" : days(m.service.left) + " left"));
 
 function showFavs(){
   const groups = DATA.filter(g => favs.has(g.id)).map(groupTile);
@@ -309,6 +310,8 @@ $("dates").innerHTML = DATA.filter(g => g.service.length).map(g => `
     <td data-l="Release">${fmt(d.end)}</td>
     <td data-l="Days to discharge" class="days">${d.toStart > 0
       ? `<b>${d.toStart}</b> ${d.toStart === 1 ? "day" : "days"} until enlistment`
+      : d.toStart === 0 ? `<b>E-DAY 🪖</b>`
+      : d.left === 0 ? `<b>D-DAY 🎉</b><span class="bar"><i style="width:100%"></i></span>`
       : `<b>${d.left}</b><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span>`}</td>
     <td data-l="Current state">${badge(d.state)}</td></tr>`;
   }).join("")}
