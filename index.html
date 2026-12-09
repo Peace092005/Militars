@@ -147,7 +147,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 36px;color:var(--soft);fo
 
   <section id="v-dates" hidden>
     <h1>Currently serving</h1>
-    <p class="lead">Members in military service right now, and the days left until each one is back.</p>
+    <p class="lead">Members in military service right now, and the days left until each one is back. Members with an enlistment date show the days until they go.</p>
     <div id="dates"></div>
   </section>
 </main>
@@ -210,6 +210,7 @@ const badge = s => `<span class="state ${esc(s)}">${esc(STATE[s] || s)}</span>`;
 const fmt = d => d.toLocaleDateString("en-GB", {day:"numeric", month:"long", year:"numeric"});
 const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 const DAY = 864e5;
+const days = n => n + (n === 1 ? " day" : " days");
 
 // Color de texto legible sobre el color de cada grupo
 function textOn(hex){
@@ -227,6 +228,10 @@ for (const g of DATA) {
     d.end = new Date(d.y, d.m - 1 + (d.type === "Social" ? 21 : 18), d.d - 1);
     if (d.early) { const [y, m, n] = d.early.split("-"); d.end = new Date(y, m - 1, n); } // Salida anticipada (columna M)
     d.left = Math.round((d.end - today) / DAY);
+    // Antes de enlistarse: cuenta los dias para entrar; al llegar la fecha pasa solo a "In process"
+    d.toStart = Math.round((d.start - today) / DAY);
+    if (d.toStart > 0) d.state = "WeHaveDate";
+    else if (d.state === "WeHaveDate") d.state = "InProcess";
     if (d.left <= 0) d.state = "Finished";
   }
   for (const m of g.members) {
@@ -254,7 +259,7 @@ const groupTile = g => {
   return tile(g, "#groups/" + g.id, g.id, g.name, n ? n + " serving now" : "");
 };
 const memberTile = (g, m) => tile(g, m.service ? "#dates/" + m.service.id : "#groups/" + m.id, m.id, m.name,
-  g.name + ": " + (m.service ? m.service.left + (m.service.left === 1 ? " day left" : " days left") : STATE[m.state] || m.state));
+  g.name + ": " + (!m.service ? STATE[m.state] || m.state : m.service.toStart > 0 ? "enlists in " + days(m.service.toStart) : days(m.service.left) + " left"));
 
 function showFavs(){
   const groups = DATA.filter(g => favs.has(g.id)).map(groupTile);
@@ -302,7 +307,9 @@ $("dates").innerHTML = DATA.filter(g => g.service.length).map(g => `
     <td data-l="Service">${d.type === "Militar" ? "Military" : esc(d.type)}</td>
     <td data-l="Begin">${fmt(d.start)}</td>
     <td data-l="Release">${fmt(d.end)}</td>
-    <td data-l="Days to discharge" class="days"><b>${d.left}</b><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span></td>
+    <td data-l="Days to discharge" class="days">${d.toStart > 0
+      ? `<b>${d.toStart}</b> ${d.toStart === 1 ? "day" : "days"} until enlistment`
+      : `<b>${d.left}</b><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span>`}</td>
     <td data-l="Current state">${badge(d.state)}</td></tr>`;
   }).join("")}
   </tbody></table>
